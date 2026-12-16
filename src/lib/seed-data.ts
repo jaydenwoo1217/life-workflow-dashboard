@@ -59,7 +59,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "2 Dec · Hall & A Block · 1hr 25min",
+    notes: "Hall & A Block · 1hr 25min",
     assessedOn: "2026-12-02",
   },
   {
@@ -69,7 +69,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "3 Dec · 1hr + 5min reading",
+    notes: "1hr + 5min reading",
     assessedOn: "2026-12-03",
   },
   {
@@ -79,7 +79,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "4 Dec · 45min + 5min",
+    notes: "45min + 5min · online",
     assessedOn: "2026-12-04",
   },
   {
@@ -89,7 +89,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 20,
     term: "Yr 12 Block 1",
-    notes: "4 Dec · LAB sessions — check which session",
+    notes: "LAB sessions — check which session",
     assessedOn: "2026-12-04",
   },
   {
@@ -99,7 +99,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "7 Dec · Hall · 1hr 10min + 5min reading",
+    notes: "Hall · 1hr 10min + 5min reading",
     assessedOn: "2026-12-07",
   },
   {
@@ -109,7 +109,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "9 Dec · note 9:30 start",
+    notes: "Note 9:30 start",
     assessedOn: "2026-12-09",
   },
   {
@@ -119,7 +119,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 25,
     term: "Yr 12 Block 1",
-    notes: "11 Dec · 40min + 5min",
+    notes: "40min + 5min",
     assessedOn: "2026-12-11",
   },
   {
@@ -129,7 +129,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     maxMark: 100,
     weight: 30,
     term: "Earlier",
-    notes: "22 Jul assessment task",
+    notes: "Assessment task",
     assessedOn: "2026-07-22",
   },
 ];

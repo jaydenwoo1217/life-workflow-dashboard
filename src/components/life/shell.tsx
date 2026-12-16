@@ -97,34 +97,6 @@ export function Shell({
             {brandAside}
           </header>
 
-          <nav
-            className="mb-5 flex gap-1 overflow-x-auto pb-1 lg:hidden"
-            aria-label="Mobile sections"
-          >
-            {NAV.map((item) => {
-              const active =
-                item.href === "/"
-                  ? pathname === "/"
-                  : pathname.startsWith(item.href);
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-xs",
-                    active
-                      ? "bg-[var(--pink)] text-[#3a1024]"
-                      : "border border-white/15 bg-white/5 text-[var(--ink-soft)]",
-                  )}
-                >
-                  <Icon className="size-3.5" aria-hidden />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-
           {children}
         </div>
       </div>
