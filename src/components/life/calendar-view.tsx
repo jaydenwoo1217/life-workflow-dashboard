@@ -2,9 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Shell } from "./shell";
-import { Section } from "./section";
 import { WeekHint } from "./today-view";
-import { Badge } from "@/components/ui/badge";
 import type { CalendarPayload } from "@/lib/types";
 
 export function CalendarView() {
@@ -26,42 +24,41 @@ export function CalendarView() {
   return (
     <Shell
       title="My week"
-      subtitle="TIMESLOTTING · GYM · Events · EXAMS"
+      subtitle="TIMESLOTTING · GYM · Events · EXAMS — one quiet board"
     >
-      <Section
-        title="Week ahead"
-        chip="Calendar"
-        action={
-          data ? (
-            <Badge variant="secondary">
+      <div className="orbit-card p-5">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {["Day", "Week", "Month"].map((tab, i) => (
+            <span
+              key={tab}
+              className={`rounded-full px-3 py-1 text-xs ${
+                i === 1
+                  ? "bg-[var(--espresso)] text-[#fcfaf2]"
+                  : "bg-[#efebe4] text-[var(--ink-soft)]"
+              }`}
+            >
+              {tab}
+            </span>
+          ))}
+          {data ? (
+            <span className="chip chip-outline ml-auto">
               {data.source === "google" ? "Live Google" : "Sample schedule"}
-            </Badge>
-          ) : null
-        }
-      >
+            </span>
+          ) : null}
+        </div>
         {loading ? (
           <p className="text-sm text-[var(--ink-soft)]">Loading calendar…</p>
         ) : null}
         {error ? (
-          <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+          <p className="rounded-2xl bg-[var(--blush)] px-4 py-3 text-sm">
             {error}
           </p>
         ) : null}
         {data?.message ? (
-          <p className="mb-5 text-sm text-[var(--ink-soft)]">{data.message}</p>
+          <p className="mb-4 text-sm text-[var(--ink-soft)]">{data.message}</p>
         ) : null}
-        <div className="mb-4 flex flex-wrap gap-2">
-          {["Work", "School", "Gym", "Goals", "Life"].map((tag) => (
-            <span key={tag} className="pill-chip">
-              {tag}
-            </span>
-          ))}
-        </div>
         {data ? <WeekHint events={data.events} /> : null}
-        {!loading && data && data.events.length === 0 ? (
-          <p className="text-sm text-[var(--ink-soft)]">No events this week.</p>
-        ) : null}
-      </Section>
+      </div>
     </Shell>
   );
 }

@@ -25,6 +25,12 @@ export async function POST(request: Request) {
       typeof body.assessment === "string" ? body.assessment : undefined,
     mark: typeof body.mark === "number" ? body.mark : body.mark === null ? null : undefined,
     maxMark: typeof body.maxMark === "number" ? body.maxMark : undefined,
+    targetMark:
+      typeof body.targetMark === "number"
+        ? body.targetMark
+        : body.targetMark === null
+          ? null
+          : undefined,
     weight:
       typeof body.weight === "number"
         ? body.weight

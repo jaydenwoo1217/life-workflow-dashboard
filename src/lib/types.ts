@@ -1,3 +1,12 @@
+export type GoalStep = {
+  id: string;
+  goalId: string;
+  title: string;
+  done: boolean;
+  dueOn: string | null;
+  sortOrder: number;
+};
+
 export type Goal = {
   id: string;
   title: string;
@@ -6,6 +15,12 @@ export type Goal = {
   currentPercent: number;
   notes: string;
   sortOrder: number;
+  deadline: string | null;
+  unit: string;
+  currentValue: number | null;
+  targetValue: number | null;
+  pace: "ahead" | "on_track" | "behind" | string;
+  steps: GoalStep[];
 };
 
 export type ExamMark = {
@@ -14,6 +29,7 @@ export type ExamMark = {
   assessment: string;
   mark: number | null;
   maxMark: number;
+  targetMark: number | null;
   weight: number | null;
   term: string;
   notes: string;

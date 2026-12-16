@@ -1,13 +1,32 @@
-import type { CalendarEvent, ExamMark, Goal, GrokBot } from "./types";
+import type { CalendarEvent, ExamMark, Goal } from "./types";
 
-export const SEED_GOALS: Omit<Goal, "id">[] = [
+export type SeedGoal = Omit<Goal, "id" | "steps"> & {
+  steps: { title: string; done: boolean; dueOn?: string }[];
+};
+
+export const SEED_GOALS: SeedGoal[] = [
   {
     title: "Band 6 trajectory — Maths Ext 2",
     category: "study",
     targetPercent: 100,
     currentPercent: 62,
-    notes: "Past papers + weekly review of Ext 2 topics after Period 3/4.",
+    notes: "Past papers after Period 3/4 · keep Ext 2 topics warm.",
     sortOrder: 0,
+    deadline: "2027-03-01",
+    unit: "steps",
+    currentValue: 5,
+    targetValue: 8,
+    pace: "on_track",
+    steps: [
+      { title: "Finish Block 1 review sheet", done: true, dueOn: "2026-12-11" },
+      { title: "Timed Ext 2 past paper (2024)", done: true },
+      { title: "Mark weak topics: complex + mechanics", done: true },
+      { title: "Weekly Ext 2 drill (Wed night)", done: true },
+      { title: "Trial prep pack — first pass", done: true },
+      { title: "Second timed paper under exam conditions", done: false, dueOn: "2026-12-28" },
+      { title: "Error log → rewrite wrong solutions", done: false },
+      { title: "Pre-trial mock week", done: false, dueOn: "2027-02-15" },
+    ],
   },
   {
     title: "English Extension craft",
@@ -16,14 +35,41 @@ export const SEED_GOALS: Omit<Goal, "id">[] = [
     currentPercent: 55,
     notes: "AT3 preamble done. Keep reading + drafting weekly.",
     sortOrder: 1,
+    deadline: "2027-02-01",
+    unit: "steps",
+    currentValue: 3,
+    targetValue: 6,
+    pace: "on_track",
+    steps: [
+      { title: "AT3 Part A preamble submitted", done: true },
+      { title: "Close reading notes — set text", done: true },
+      { title: "Draft creative major scene", done: true },
+      { title: "Peer feedback round", done: false },
+      { title: "Polish + quote bank", done: false },
+      { title: "Final submit checklist", done: false },
+    ],
   },
   {
     title: "Physics mastery",
     category: "study",
     targetPercent: 100,
     currentPercent: 58,
-    notes: "Prac exam block done — lock theory + calculations.",
+    notes: "Prac exam done — lock theory + calculations.",
     sortOrder: 2,
+    deadline: "2027-02-20",
+    unit: "steps",
+    currentValue: 4,
+    targetValue: 7,
+    pace: "ahead",
+    steps: [
+      { title: "AT2 complete", done: true },
+      { title: "Prac exam complete", done: true },
+      { title: "Module summary cards", done: true },
+      { title: "Calculation drill set A", done: true },
+      { title: "Calculation drill set B", done: false },
+      { title: "Full practice paper", done: false },
+      { title: "Teacher consult on weak topics", done: false },
+    ],
   },
   {
     title: "Gym consistency",
@@ -32,6 +78,17 @@ export const SEED_GOALS: Omit<Goal, "id">[] = [
     currentPercent: 70,
     notes: "Lower Sunday · Upper Tuesday. Protect the blocks.",
     sortOrder: 3,
+    deadline: "2027-01-31",
+    unit: "sessions",
+    currentValue: 14,
+    targetValue: 20,
+    pace: "ahead",
+    steps: [
+      { title: "Lower body — this week", done: true },
+      { title: "Upper A — this week", done: false, dueOn: "2026-12-22" },
+      { title: "Hit 16 sessions logged", done: false },
+      { title: "Hit 20 sessions by end of Jan", done: false },
+    ],
   },
   {
     title: "Sleep & wind-down",
@@ -40,14 +97,36 @@ export const SEED_GOALS: Omit<Goal, "id">[] = [
     currentPercent: 80,
     notes: "Sleep 00:00–07:00 · wind-down 22:00–23:00.",
     sortOrder: 4,
+    deadline: null,
+    unit: "%",
+    currentValue: 80,
+    targetValue: 100,
+    pace: "on_track",
+    steps: [
+      { title: "Phone away 30 min before bed (5 nights)", done: true },
+      { title: "Protect wind-down block weekdays", done: true },
+      { title: "No late study after 22:00 Mon–Thu", done: false },
+    ],
   },
   {
     title: "Plan next week ritual",
     category: "life",
     targetPercent: 100,
     currentPercent: 40,
-    notes: "Sunday 21:00 block — map tutoring, gym, study.",
+    notes: "Sunday 21:00 — map tutoring, gym, study.",
     sortOrder: 5,
+    deadline: null,
+    unit: "steps",
+    currentValue: 2,
+    targetValue: 5,
+    pace: "behind",
+    steps: [
+      { title: "Open TIMESLOTTING + Weekly calendars", done: true },
+      { title: "Block gym + Ext 2 drills", done: true },
+      { title: "Slot tutoring lessons", done: false },
+      { title: "Mark exam recovery nights", done: false },
+      { title: "Share plan with study coach bot", done: false },
+    ],
   },
 ];
 
@@ -57,6 +136,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam",
     mark: null,
     maxMark: 100,
+    targetMark: 85,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "Hall & A Block · 1hr 25min",
@@ -67,6 +147,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam",
     mark: null,
     maxMark: 100,
+    targetMark: 90,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "1hr + 5min reading",
@@ -77,6 +158,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam (online)",
     mark: null,
     maxMark: 100,
+    targetMark: 85,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "45min + 5min · online",
@@ -87,6 +169,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Prac exam",
     mark: null,
     maxMark: 100,
+    targetMark: 80,
     weight: 20,
     term: "Yr 12 Block 1",
     notes: "LAB sessions — check which session",
@@ -97,6 +180,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam",
     mark: null,
     maxMark: 100,
+    targetMark: 90,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "Hall · 1hr 10min + 5min reading",
@@ -107,6 +191,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam (inc Ext 2)",
     mark: null,
     maxMark: 100,
+    targetMark: 88,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "Note 9:30 start",
@@ -117,6 +202,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
     assessment: "Assessment Block 1 exam",
     mark: null,
     maxMark: 100,
+    targetMark: 82,
     weight: 25,
     term: "Yr 12 Block 1",
     notes: "40min + 5min",
@@ -125,8 +211,9 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
   {
     subject: "Physics",
     assessment: "Assessment Task 2",
-    mark: null,
+    mark: 76,
     maxMark: 100,
+    targetMark: 80,
     weight: 30,
     term: "Earlier",
     notes: "Assessment task",
@@ -134,7 +221,7 @@ export const SEED_MARKS: Omit<ExamMark, "id">[] = [
   },
 ];
 
-export const SEED_BOTS: Omit<GrokBot, "id">[] = [
+export const SEED_BOTS = [
   {
     name: "Personal Life OS",
     role: "Command centre · calendar, goals, marks",
@@ -206,7 +293,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Room: B2",
       calendar: "TIMESLOTTING",
-      description: "Teacher: Miss Loveday Sharpington-Recny · Period 1",
     },
     {
       id: "legal",
@@ -216,7 +302,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Room: C3",
       calendar: "TIMESLOTTING",
-      description: "Teacher: Mrs Georgina Willma · Period 2",
     },
     {
       id: "mx2-a",
@@ -226,7 +311,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Room: B11",
       calendar: "TIMESLOTTING",
-      description: "Teacher: Miss Lavinia Lee · Period 3",
     },
     {
       id: "mx2-b",
@@ -236,7 +320,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Room: B11",
       calendar: "TIMESLOTTING",
-      description: "Teacher: Miss Lavinia Lee · Period 4",
     },
     {
       id: "physics",
@@ -246,7 +329,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Room: LA7",
       calendar: "TIMESLOTTING",
-      description: "Teacher: Mr Matthew Tran · Period 5",
     },
     {
       id: "avengers",
@@ -273,7 +355,6 @@ export function sampleCalendarEvents(): CalendarEvent[] {
       allDay: false,
       location: "Darling Square / Strike Bowling",
       calendar: "Events",
-      description: "Meet 12PM Pancakes · 2PM bowling until 4PM",
     },
     {
       id: "gym-lower",

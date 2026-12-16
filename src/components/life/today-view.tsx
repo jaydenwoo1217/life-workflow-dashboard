@@ -4,18 +4,22 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { parseISO } from "date-fns";
 import { Shell } from "./shell";
-import { Section } from "./section";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
 import {
-  dayLabel,
   eventDayKey,
   formatClock,
   formatDayHeading,
   formatEventRange,
   shortTitle,
   sydneyTodayKey,
+  dayLabel,
 } from "@/lib/format";
+import {
+  calendarTint,
+  goalHeadline,
+  nextStep,
+  paceChip,
+  paceLabel,
+} from "@/lib/progress";
 import type { CalendarEvent, CalendarPayload, Goal, GrokBot } from "@/lib/types";
 
 export function TodayView() {
@@ -73,8 +77,9 @@ export function TodayView() {
 
   const todayEvents = useMemo(() => {
     if (!todayKey) return [];
-    const events = calendar?.events ?? [];
-    return events.filter((e) => eventDayKey(e.start) === todayKey);
+    return (calendar?.events ?? []).filter(
+      (e) => eventDayKey(e.start) === todayKey,
+    );
   }, [calendar, todayKey]);
 
   const nextUp = useMemo(() => {
@@ -86,229 +91,183 @@ export function TodayView() {
     );
   }, [todayEvents]);
 
-  const avgProgress =
-    goals.length === 0
-      ? 0
-      : Math.round(
-          goals.reduce((sum, g) => sum + g.currentPercent, 0) / goals.length,
-        );
+  const openGoals = goals.filter((g) => nextStep(g)).slice(0, 3);
 
   return (
     <Shell
-      title="Today"
-      subtitle="School blocks, rituals, coaches — your glass planner"
-      brandAside={
-        <div className="glass-card px-4 py-3 text-right">
-          <p className="led-number text-2xl">{clock || "––:––"}</p>
-          <p className="text-sm text-[var(--ink-soft)]">{day}</p>
-          <p className="mt-0.5 text-[11px] text-[var(--pink)]">Australia/Sydney</p>
-        </div>
+      title={day || "Today"}
+      subtitle={
+        clock
+          ? `${clock} · Australia/Sydney · school, goals, coaches`
+          : "School blocks, goals, and coaches"
       }
     >
       {loading ? (
         <p className="text-sm text-[var(--ink-soft)]">Loading your orbit…</p>
       ) : null}
       {error ? (
-        <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+        <p className="mb-4 rounded-2xl bg-[var(--blush)] px-4 py-3 text-sm">
           {error}
         </p>
       ) : null}
 
       {!loading && !error ? (
-        <div className="grid gap-4 lg:grid-cols-12">
-          <section className="glass-card animate-rise p-5 sm:p-6 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--pink)]">
-                Next up
-              </p>
-              <span className="pill-chip">AI day coach</span>
-            </div>
-            {nextUp ? (
-              <div className="mt-3">
-                <h2 className="text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl">
-                  {shortTitle(nextUp.title)}
-                </h2>
-                <p className="mt-2 text-[var(--ink-soft)]">
-                  {formatEventRange(nextUp.start, nextUp.end, nextUp.allDay)}
-                  {nextUp.location ? ` · ${nextUp.location}` : ""}
-                  {` · ${nextUp.calendar}`}
+        <div className="space-y-5">
+          <section className="orbit-card grid gap-5 p-5 lg:grid-cols-[1.2fr_0.8fr] animate-rise">
+            <div>
+              <p className="section-label">Next up</p>
+              {nextUp ? (
+                <>
+                  <h2 className="font-display mt-2 text-4xl tracking-tight">
+                    {shortTitle(nextUp.title)}
+                  </h2>
+                  <p className="mt-2 text-sm text-[var(--ink-soft)]">
+                    {formatEventRange(nextUp.start, nextUp.end, nextUp.allDay)}
+                    {nextUp.location ? ` · ${nextUp.location}` : ""}
+                  </p>
+                  <span className={`chip mt-3 ${calendarTint(nextUp.calendar)}`}>
+                    {nextUp.calendar}
+                  </span>
+                </>
+              ) : (
+                <h2 className="font-display mt-2 text-4xl">Clear afternoon</h2>
+              )}
+              {calendar?.source === "sample" ? (
+                <p className="mt-4 text-xs text-[var(--ink-soft)]">
+                  Sample schedule from your calendars. Live Google sync when
+                  secrets are set.
                 </p>
-                <div className="mt-5 inline-flex rounded-full pink-cta px-5 py-2 text-sm">
-                  Getting there ↑
-                </div>
-              </div>
-            ) : (
-              <h2 className="mt-3 text-3xl font-semibold text-white">
-                Clear sky — nothing left today
-              </h2>
-            )}
-            {calendar?.source === "sample" ? (
-              <p className="mt-4 text-xs text-[var(--ink-soft)]">
-                Sample schedule from your calendars. Live Google sync unlocks
-                when Calendar secrets are set.
-              </p>
-            ) : (
-              <p className="mt-4 text-xs text-[var(--pink)]">Live from Google Calendar</p>
-            )}
+              ) : null}
+            </div>
+            <div className="rounded-2xl bg-[#efebe4] p-4">
+              <p className="section-label mb-3">Top priorities</p>
+              <ul className="space-y-2">
+                {openGoals.map((goal) => {
+                  const next = nextStep(goal)!;
+                  return (
+                    <li key={goal.id} className="task-pill bg-white">
+                      <span className="check-circle" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {next.title}
+                        </p>
+                        <p className="truncate text-[11px] text-[var(--ink-soft)]">
+                          {goal.title}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <Link
+                href="/goals"
+                className="mt-3 inline-block text-sm underline-offset-2 hover:underline"
+              >
+                Check goals →
+              </Link>
+            </div>
           </section>
 
-          <section className="glass-card animate-rise-delay p-5 sm:p-6 lg:col-span-5">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--ink-soft)]">
-                Goals pulse
-              </p>
-              <span className="pill-chip">AI goals coach</span>
-            </div>
-            <p className="led-number mt-3 text-5xl">{avgProgress}%</p>
-            <p className="mt-1 text-sm text-[var(--ink-soft)]">
-              average · {goals.length} active
-            </p>
-            <div className="mt-5 space-y-3">
-              {goals.slice(0, 3).map((goal) => (
-                <div key={goal.id}>
-                  <div className="mb-1 flex justify-between gap-2 text-xs">
-                    <span className="truncate text-white/90">{goal.title}</span>
-                    <span className="tabular-nums text-[var(--ink-soft)]">
-                      {goal.currentPercent}%
-                    </span>
-                  </div>
-                  <Progress value={goal.currentPercent} className="h-1.5" />
+          <div className="grid gap-5 lg:grid-cols-12">
+            <section className="orbit-card p-5 lg:col-span-7">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="font-display text-3xl">Today’s plan</h2>
+                  <p className="text-sm text-[var(--ink-soft)]">
+                    School blocks, rituals, evening
+                  </p>
                 </div>
-              ))}
-            </div>
-            <Link
-              href="/goals"
-              className="mt-4 inline-block text-sm text-[var(--pink)] underline-offset-2 hover:underline"
-            >
-              Open goals
-            </Link>
-          </section>
-
-          <div className="lg:col-span-7">
-            <Section
-              title="Today’s timeline"
-              subtitle="School blocks, rituals, and evening plans"
-              chip="TIMESLOTTING"
-              action={
-                <Link
-                  href="/calendar"
-                  className="text-sm text-[var(--pink)] underline-offset-2 hover:underline"
-                >
+                <Link href="/calendar" className="text-sm underline-offset-2 hover:underline">
                   Full week
                 </Link>
-              }
-            >
-              {todayEvents.length === 0 ? (
-                <p className="text-sm text-[var(--ink-soft)]">No events for today yet.</p>
-              ) : (
-                <ol className="timeline">
-                  {todayEvents.map((event, index) => (
-                    <TimelineRow
-                      key={event.id}
-                      event={event}
-                      active={nextUp?.id === event.id}
-                      delay={index}
-                    />
-                  ))}
-                </ol>
-              )}
-            </Section>
-          </div>
-
-          <div className="flex flex-col gap-4 lg:col-span-5">
-            <Section
-              title="Coaches"
-              subtitle="Grok bots wired into this workflow"
-              chip="AI coaches"
-              action={
-                <Link
-                  href="/bots"
-                  className="text-sm text-[var(--pink)] underline-offset-2 hover:underline"
-                >
-                  Manage
-                </Link>
-              }
-            >
-              <ul className="space-y-3">
-                {bots.map((bot) => (
+              </div>
+              <ol className="space-y-2">
+                {todayEvents.map((event) => (
                   <li
-                    key={bot.id}
-                    className="flex items-start justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 px-3 py-2.5"
+                    key={event.id}
+                    className={`flex gap-3 rounded-2xl px-3 py-2.5 ${
+                      nextUp?.id === event.id ? "bg-[#efebe4]" : ""
+                    }`}
                   >
-                    <div>
-                      <p className="font-medium text-white">{bot.name}</p>
-                      <p className="text-xs text-[var(--ink-soft)]">{bot.role}</p>
+                    <span className="w-28 shrink-0 text-xs tabular-nums text-[var(--ink-soft)]">
+                      {formatEventRange(event.start, event.end, event.allDay)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">
+                        {shortTitle(event.title)}
+                      </p>
+                      <p className="text-xs text-[var(--ink-soft)]">
+                        {[event.location, event.calendar]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
                     </div>
-                    <Badge
-                      variant="secondary"
-                      className="shrink-0 capitalize"
-                    >
-                      {bot.status}
-                    </Badge>
                   </li>
                 ))}
-              </ul>
-            </Section>
+              </ol>
+            </section>
 
-            <Section
-              title="Exams & marks"
-              subtitle="Separate space for assessment scores"
-              chip="Marks"
-              action={
-                <Link
-                  href="/exams"
-                  className="text-sm text-[var(--pink)] underline-offset-2 hover:underline"
-                >
-                  Open marks
-                </Link>
-              }
-            >
-              <p className="text-sm text-[var(--ink-soft)]">
-                Block 1 subjects are ready for scores — English, Ext Maths,
-                Physics, Legal.
-              </p>
-              <div className="mt-4 inline-flex rounded-full pink-cta px-4 py-2 text-sm">
-                Drop marks in
-              </div>
-            </Section>
+            <div className="flex flex-col gap-5 lg:col-span-5">
+              <section className="orbit-card p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-display text-2xl">Goals pulse</h2>
+                  <Link href="/goals" className="text-sm underline-offset-2 hover:underline">
+                    Open
+                  </Link>
+                </div>
+                <ul className="space-y-4">
+                  {goals.slice(0, 4).map((goal) => (
+                    <li key={goal.id}>
+                      <div className="mb-1 flex items-center justify-between gap-2">
+                        <p className="truncate text-sm font-medium">
+                          {goal.title}
+                        </p>
+                        <span className={paceChip(goal.pace)}>
+                          {paceLabel(goal.pace)}
+                        </span>
+                      </div>
+                      <p className="font-display text-xl">
+                        {goalHeadline(goal)}
+                      </p>
+                      <div className="progress-thin mt-1.5">
+                        <span style={{ width: `${goal.currentPercent}%` }} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="orbit-card p-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="font-display text-2xl">Coaches</h2>
+                  <Link href="/bots" className="text-sm underline-offset-2 hover:underline">
+                    Manage
+                  </Link>
+                </div>
+                <ul className="space-y-2">
+                  {bots.map((bot) => (
+                    <li
+                      key={bot.id}
+                      className="flex items-center justify-between gap-2 rounded-2xl bg-[#efebe4] px-3 py-2.5"
+                    >
+                      <div>
+                        <p className="text-sm font-medium">{bot.name}</p>
+                        <p className="text-xs text-[var(--ink-soft)]">
+                          {bot.role}
+                        </p>
+                      </div>
+                      <span className="chip chip-outline capitalize">
+                        {bot.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </div>
           </div>
         </div>
       ) : null}
     </Shell>
-  );
-}
-
-function TimelineRow({
-  event,
-  active,
-  delay,
-}: {
-  event: CalendarEvent;
-  active: boolean;
-  delay: number;
-}) {
-  return (
-    <li
-      className="timeline-row"
-      style={{ animationDelay: `${80 + delay * 40}ms` }}
-    >
-      <div className="timeline-time">
-        {formatEventRange(event.start, event.end, event.allDay)}
-      </div>
-      <div className={`timeline-dot ${active ? "timeline-dot-active" : ""}`} />
-      <div>
-        <p
-          className={`text-sm font-medium ${
-            active ? "text-[var(--pink)]" : "text-white"
-          }`}
-        >
-          {shortTitle(event.title)}
-        </p>
-        <p className="text-xs text-[var(--ink-soft)]">
-          {[event.location, event.calendar].filter(Boolean).join(" · ")}
-        </p>
-      </div>
-    </li>
   );
 }
 
@@ -319,29 +278,19 @@ export function WeekHint({ events }: { events: CalendarEvent[] }) {
     return acc;
   }, {});
   return (
-    <div className="space-y-5">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {Object.entries(grouped).map(([key, list]) => (
-        <div
-          key={key}
-          className="rounded-2xl border border-white/10 bg-white/5 p-3.5"
-        >
-          <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--pink)]">
-            {dayLabel(list[0]!.start)}
-          </p>
+        <div key={key} className="rounded-2xl bg-[#efebe4] p-3.5">
+          <p className="section-label mb-2">{dayLabel(list[0]!.start)}</p>
           <ul className="space-y-2">
             {list.map((event) => (
-              <li key={event.id} className="flex gap-3 text-sm">
-                <span className="w-28 shrink-0 tabular-nums text-[var(--ink-soft)]">
+              <li key={event.id} className="text-sm">
+                <span className="text-xs text-[var(--ink-soft)]">
                   {formatEventRange(event.start, event.end, event.allDay)}
                 </span>
-                <span>
-                  <span className="font-medium text-white">
-                    {shortTitle(event.title)}
-                  </span>
-                  <span className="text-[var(--ink-soft)]">
-                    {" "}
-                    · {event.calendar}
-                  </span>
+                <p className="font-medium">{shortTitle(event.title)}</p>
+                <span className={`chip mt-1 ${calendarTint(event.calendar)}`}>
+                  {event.calendar}
                 </span>
               </li>
             ))}

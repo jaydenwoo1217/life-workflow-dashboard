@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Shell } from "./shell";
-import { Section } from "./section";
+import { Shell, PageAction } from "./shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import type { GrokBot } from "@/lib/types";
 
 export function BotsView() {
@@ -74,137 +72,77 @@ export function BotsView() {
     }
   }
 
-  async function removeBot(id: string) {
-    setBusy(true);
-    try {
-      const res = await fetch(`/api/bots?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Could not delete bot.");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <Shell
       title="Coaches"
-      subtitle="Your Grok bots for study, planning, and life ops"
+      subtitle="Grok bots that own a slice of your week."
+      action={<PageAction>+ Coach</PageAction>}
     >
-      <Section title="AI coaches" chip="Grok bots">
-        {loading ? (
-          <p className="text-sm text-[var(--ink-soft)]">Loading bots…</p>
-        ) : null}
-        {error ? (
-          <p className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
-            {error}
-          </p>
-        ) : null}
+      {loading ? (
+        <p className="text-sm text-[var(--ink-soft)]">Loading…</p>
+      ) : null}
+      {error ? (
+        <p className="mb-4 rounded-2xl bg-[var(--blush)] px-4 py-3 text-sm">
+          {error}
+        </p>
+      ) : null}
 
-        <div className="mb-8 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
-          <p className="text-sm font-medium text-white">Register a coach</p>
-          <Input
-            placeholder="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <Input
-            placeholder="Role — what it owns in your workflow"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
-          />
-          <Input
-            placeholder="Cursor agent URL (optional)"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-          />
-          <Button
-            className="pink-cta border-0"
-            onClick={addBot}
-            disabled={busy || !name.trim()}
-          >
-            Add coach
-          </Button>
-        </div>
+      <div className="orbit-card mb-6 space-y-3 p-4">
+        <p className="section-label">Register a coach</p>
+        <Input className="bg-white" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Input className="bg-white" placeholder="Role" value={role} onChange={(e) => setRole(e.target.value)} />
+        <Input className="bg-white" placeholder="Agent URL" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <Button
+          className="rounded-full bg-[var(--espresso)] text-[#fcfaf2]"
+          onClick={addBot}
+          disabled={busy || !name.trim()}
+        >
+          Add coach
+        </Button>
+      </div>
 
-        <ul className="grid gap-4 md:grid-cols-2">
-          {bots.map((bot) => (
-            <li
-              key={bot.id}
-              className="rounded-2xl border border-white/10 bg-white/5 p-4"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="grid gap-4 md:grid-cols-2">
+        {bots.map((bot) => (
+          <article key={bot.id} className="orbit-card p-4">
+              <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-lg font-semibold text-white">
-                      {bot.name}
-                    </h3>
-                    <Badge variant="secondary" className="capitalize">
-                      {bot.status}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                    {bot.role || "No role set"}
-                  </p>
+                  <h3 className="font-display text-2xl">{bot.name}</h3>
+                  <p className="text-sm text-[var(--ink-soft)]">{bot.role}</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  {bot.url ? (
-                    <a
-                      href={bot.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-sm text-[var(--pink)] underline-offset-2 hover:underline"
-                    >
-                      Open
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="text-xs text-[var(--ink-soft)] hover:text-red-300"
-                    onClick={() => removeBot(bot.id)}
-                    disabled={busy}
-                  >
-                    Remove
-                  </button>
-                </div>
+                <span className="chip chip-outline capitalize">{bot.status}</span>
               </div>
-              <div className="mt-3 grid gap-2">
-                <Input
-                  className="border-white/15 bg-white/5"
-                  value={bot.url}
-                  placeholder="Agent URL"
-                  onChange={(e) =>
-                    setBots((prev) =>
-                      prev.map((b) =>
-                        b.id === bot.id ? { ...b, url: e.target.value } : b,
-                      ),
-                    )
-                  }
-                  onBlur={() =>
-                    saveBot(bot, {
-                      url: bot.url,
-                      status: bot.url ? "active" : bot.status,
-                    })
-                  }
-                />
-                <select
-                  className="h-9 rounded-lg border border-white/15 bg-transparent px-3 text-sm text-white"
-                  value={bot.status}
-                  onChange={(e) => saveBot(bot, { status: e.target.value })}
-                  disabled={busy}
+              {bot.url ? (
+                <a
+                  href={bot.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-block text-sm underline-offset-2 hover:underline"
                 >
-                  <option value="active">active</option>
-                  <option value="idle">idle</option>
-                  <option value="planned">planned</option>
-                </select>
-              </div>
+                  Open agent →
+                </a>
+              ) : null}
+              <Input
+                className="mt-3 bg-white"
+                value={bot.url}
+                placeholder="Agent URL"
+                onChange={(e) =>
+                  setBots((prev) =>
+                    prev.map((b) =>
+                      b.id === bot.id ? { ...b, url: e.target.value } : b,
+                    ),
+                  )
+                }
+                onBlur={() =>
+                  saveBot(bot, {
+                    url: bot.url,
+                    status: bot.url ? "active" : bot.status,
+                  })
+                }
+              />
               <Textarea
-                className="mt-3 border-white/15 bg-white/5"
-                value={bot.notes}
+                className="mt-2 bg-white"
                 rows={2}
+                value={bot.notes}
                 onChange={(e) =>
                   setBots((prev) =>
                     prev.map((b) =>
@@ -214,10 +152,9 @@ export function BotsView() {
                 }
                 onBlur={() => saveBot(bot, { notes: bot.notes })}
               />
-            </li>
-          ))}
-        </ul>
-      </Section>
+          </article>
+        ))}
+      </div>
     </Shell>
   );
 }
