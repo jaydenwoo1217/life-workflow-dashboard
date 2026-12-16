@@ -1,0 +1,50 @@
+export type Goal = {
+  id: string;
+  title: string;
+  category: string;
+  targetPercent: number;
+  currentPercent: number;
+  notes: string;
+  sortOrder: number;
+};
+
+export type ExamMark = {
+  id: string;
+  subject: string;
+  assessment: string;
+  mark: number | null;
+  maxMark: number;
+  weight: number | null;
+  term: string;
+  notes: string;
+  assessedOn: string | null;
+};
+
+export type GrokBot = {
+  id: string;
+  name: string;
+  role: string;
+  url: string;
+  status: string;
+  notes: string;
+  sortOrder: number;
+};
+
+export type CalendarEvent = {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  location?: string;
+  calendar: string;
+  description?: string;
+};
+
+export type CalendarPayload = {
+  source: "google" | "sample";
+  timeZone: string;
+  events: CalendarEvent[];
+  calendars: string[];
+  message?: string;
+};
