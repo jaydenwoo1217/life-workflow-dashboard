@@ -97,21 +97,21 @@ export function ExamsView() {
   }
 
   return (
-    <Shell>
-      <Section
-        title="Exams & marks"
-        subtitle="Separate from goals — scores for each assessment"
-      >
+    <Shell
+      title="Exams"
+      subtitle="Separate from goals — scores for each assessment"
+    >
+      <Section title="Marks board" chip="Assessment">
         {loading ? (
           <p className="text-sm text-[var(--ink-soft)]">Loading marks…</p>
         ) : null}
         {error ? (
-          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </p>
         ) : null}
 
-        <div className="mb-10 grid gap-3 rounded-2xl border border-black/8 bg-white/50 p-4 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="mb-8 grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 sm:grid-cols-[1fr_1fr_auto]">
           <Input
             placeholder="Subject"
             value={subject}
@@ -123,6 +123,7 @@ export function ExamsView() {
             onChange={(e) => setAssessment(e.target.value)}
           />
           <Button
+            className="pink-cta border-0"
             onClick={addMark}
             disabled={busy || !subject.trim() || !assessment.trim()}
           >
@@ -130,10 +131,13 @@ export function ExamsView() {
           </Button>
         </div>
 
-        <div className="space-y-10">
+        <div className="grid gap-4 lg:grid-cols-2">
           {bySubject.map(([subj, list]) => (
-            <div key={subj}>
-              <h3 className="font-display text-2xl text-[var(--ink)]">{subj}</h3>
+            <div
+              key={subj}
+              className="rounded-2xl border border-white/10 bg-white/5 p-4"
+            >
+              <h3 className="text-xl font-semibold text-white">{subj}</h3>
               <ul className="mt-4 space-y-4">
                 {list.map((mark) => {
                   const pct =
@@ -143,61 +147,63 @@ export function ExamsView() {
                   return (
                     <li
                       key={mark.id}
-                      className="grid gap-3 border-b border-black/6 pb-4 sm:grid-cols-[1fr_auto] sm:items-end"
+                      className="border-b border-white/10 pb-4 last:border-0 last:pb-0"
                     >
-                      <div>
-                        <p className="font-medium text-[var(--ink)]">
-                          {mark.assessment}
-                        </p>
-                        <p className="text-xs text-[var(--ink-soft)]">
-                          {[mark.term, formatMarkDate(mark.assessedOn), mark.notes]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <Input
-                            type="number"
-                            className="w-24"
-                            placeholder="Mark"
-                            value={mark.mark ?? ""}
-                            onChange={(e) => {
-                              const value =
-                                e.target.value === ""
-                                  ? null
-                                  : Number(e.target.value);
-                              setMarks((prev) =>
-                                prev.map((m) =>
-                                  m.id === mark.id ? { ...m, mark: value } : m,
-                                ),
-                              );
-                            }}
-                            onBlur={() =>
-                              saveMark(mark, { mark: mark.mark })
-                            }
-                            disabled={busy}
-                          />
-                          <span className="text-sm text-[var(--ink-soft)]">
-                            / {mark.maxMark}
-                          </span>
-                          {pct !== null ? (
-                            <span className="rounded-full bg-[var(--moss-soft)] px-2.5 py-0.5 text-xs tabular-nums text-[var(--moss)]">
-                              {pct}%
-                            </span>
-                          ) : (
-                            <span className="text-xs text-[var(--ink-soft)]">
-                              Awaiting result
-                            </span>
-                          )}
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-medium text-white">
+                            {mark.assessment}
+                          </p>
+                          <p className="text-xs text-[var(--ink-soft)]">
+                            {[
+                              mark.term,
+                              formatMarkDate(mark.assessedOn),
+                              mark.notes,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
                         </div>
+                        <button
+                          type="button"
+                          className="text-xs text-[var(--ink-soft)] hover:text-red-300"
+                          onClick={() => removeMark(mark.id)}
+                          disabled={busy}
+                        >
+                          Remove
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        className="justify-self-start text-xs text-[var(--ink-soft)] hover:text-red-700 sm:justify-self-end"
-                        onClick={() => removeMark(mark.id)}
-                        disabled={busy}
-                      >
-                        Remove
-                      </button>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Input
+                          type="number"
+                          className="w-24 border-white/15 bg-white/5"
+                          placeholder="Mark"
+                          value={mark.mark ?? ""}
+                          onChange={(e) => {
+                            const value =
+                              e.target.value === ""
+                                ? null
+                                : Number(e.target.value);
+                            setMarks((prev) =>
+                              prev.map((m) =>
+                                m.id === mark.id ? { ...m, mark: value } : m,
+                              ),
+                            );
+                          }}
+                          onBlur={() => saveMark(mark, { mark: mark.mark })}
+                          disabled={busy}
+                        />
+                        <span className="text-sm text-[var(--ink-soft)]">
+                          / {mark.maxMark}
+                        </span>
+                        {pct !== null ? (
+                          <span className="led-number text-lg">{pct}%</span>
+                        ) : (
+                          <span className="text-xs text-[var(--ink-soft)]">
+                            Awaiting result
+                          </span>
+                        )}
+                      </div>
                     </li>
                   );
                 })}
@@ -205,9 +211,7 @@ export function ExamsView() {
             </div>
           ))}
           {!loading && marks.length === 0 ? (
-            <p className="text-sm text-[var(--ink-soft)]">
-              No assessments yet.
-            </p>
+            <p className="text-sm text-[var(--ink-soft)]">No assessments yet.</p>
           ) : null}
         </div>
       </Section>

@@ -90,22 +90,22 @@ export function BotsView() {
   }
 
   return (
-    <Shell>
-      <Section
-        title="Grok bots"
-        subtitle="Your agents for study, planning, and life ops"
-      >
+    <Shell
+      title="Coaches"
+      subtitle="Your Grok bots for study, planning, and life ops"
+    >
+      <Section title="AI coaches" chip="Grok bots">
         {loading ? (
           <p className="text-sm text-[var(--ink-soft)]">Loading bots…</p>
         ) : null}
         {error ? (
-          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </p>
         ) : null}
 
-        <div className="mb-8 space-y-3 rounded-2xl border border-black/8 bg-white/50 p-4">
-          <p className="text-sm font-medium text-[var(--ink)]">Register a bot</p>
+        <div className="mb-8 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-sm font-medium text-white">Register a coach</p>
           <Input
             placeholder="Name"
             value={name}
@@ -121,21 +121,25 @@ export function BotsView() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <Button onClick={addBot} disabled={busy || !name.trim()}>
-            Add bot
+          <Button
+            className="pink-cta border-0"
+            onClick={addBot}
+            disabled={busy || !name.trim()}
+          >
+            Add coach
           </Button>
         </div>
 
-        <ul className="space-y-6">
+        <ul className="grid gap-4 md:grid-cols-2">
           {bots.map((bot) => (
             <li
               key={bot.id}
-              className="border-b border-black/6 pb-6 last:border-0"
+              className="rounded-2xl border border-white/10 bg-white/5 p-4"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-display text-xl text-[var(--ink)]">
+                    <h3 className="text-lg font-semibold text-white">
                       {bot.name}
                     </h3>
                     <Badge variant="secondary" className="capitalize">
@@ -152,14 +156,14 @@ export function BotsView() {
                       href={bot.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-sm text-[var(--moss)] underline-offset-2 hover:underline"
+                      className="text-sm text-[var(--pink)] underline-offset-2 hover:underline"
                     >
-                      Open agent
+                      Open
                     </a>
                   ) : null}
                   <button
                     type="button"
-                    className="text-xs text-[var(--ink-soft)] hover:text-red-700"
+                    className="text-xs text-[var(--ink-soft)] hover:text-red-300"
                     onClick={() => removeBot(bot.id)}
                     disabled={busy}
                   >
@@ -167,8 +171,9 @@ export function BotsView() {
                   </button>
                 </div>
               </div>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="mt-3 grid gap-2">
                 <Input
+                  className="border-white/15 bg-white/5"
                   value={bot.url}
                   placeholder="Agent URL"
                   onChange={(e) =>
@@ -186,11 +191,9 @@ export function BotsView() {
                   }
                 />
                 <select
-                  className="h-9 rounded-lg border border-black/10 bg-transparent px-3 text-sm"
+                  className="h-9 rounded-lg border border-white/15 bg-transparent px-3 text-sm text-white"
                   value={bot.status}
-                  onChange={(e) =>
-                    saveBot(bot, { status: e.target.value })
-                  }
+                  onChange={(e) => saveBot(bot, { status: e.target.value })}
                   disabled={busy}
                 >
                   <option value="active">active</option>
@@ -199,7 +202,7 @@ export function BotsView() {
                 </select>
               </div>
               <Textarea
-                className="mt-3"
+                className="mt-3 border-white/15 bg-white/5"
                 value={bot.notes}
                 rows={2}
                 onChange={(e) =>

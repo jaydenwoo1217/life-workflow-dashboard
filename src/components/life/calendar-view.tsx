@@ -24,10 +24,13 @@ export function CalendarView() {
   }, []);
 
   return (
-    <Shell>
+    <Shell
+      title="My week"
+      subtitle="TIMESLOTTING · GYM · Events · EXAMS"
+    >
       <Section
-        title="Calendar"
-        subtitle="TIMESLOTTING, GYM, Events, EXAMS — one week ahead"
+        title="Week ahead"
+        chip="Calendar"
         action={
           data ? (
             <Badge variant="secondary">
@@ -40,13 +43,20 @@ export function CalendarView() {
           <p className="text-sm text-[var(--ink-soft)]">Loading calendar…</p>
         ) : null}
         {error ? (
-          <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </p>
         ) : null}
         {data?.message ? (
-          <p className="mb-6 text-sm text-[var(--ink-soft)]">{data.message}</p>
+          <p className="mb-5 text-sm text-[var(--ink-soft)]">{data.message}</p>
         ) : null}
+        <div className="mb-4 flex flex-wrap gap-2">
+          {["Work", "School", "Gym", "Goals", "Life"].map((tag) => (
+            <span key={tag} className="pill-chip">
+              {tag}
+            </span>
+          ))}
+        </div>
         {data ? <WeekHint events={data.events} /> : null}
         {!loading && data && data.events.length === 0 ? (
           <p className="text-sm text-[var(--ink-soft)]">No events this week.</p>

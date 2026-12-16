@@ -82,22 +82,22 @@ export function GoalsView() {
   }
 
   return (
-    <Shell>
-      <Section
-        title="Goals"
-        subtitle="Clean progress — study, body, and life in one list"
-      >
+    <Shell
+      title="Goals"
+      subtitle="Clean progress — study, body, and life"
+    >
+      <Section title="Your pillars" chip="AI goals coach">
         {loading ? (
           <p className="text-sm text-[var(--ink-soft)]">Loading goals…</p>
         ) : null}
         {error ? (
-          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
+          <p className="mb-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">
             {error}
           </p>
         ) : null}
 
-        <div className="mb-8 space-y-3 rounded-2xl border border-black/8 bg-white/50 p-4">
-          <p className="text-sm font-medium text-[var(--ink)]">Add a goal</p>
+        <div className="mb-8 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+          <p className="text-sm font-medium text-white">Add a goal</p>
           <Input
             placeholder="What are you building toward?"
             value={title}
@@ -111,40 +111,44 @@ export function GoalsView() {
                 onClick={() => setCategory(c)}
                 className={`rounded-full px-3 py-1 text-xs capitalize ${
                   category === c
-                    ? "bg-[var(--ink)] text-[var(--paper)]"
-                    : "bg-black/5 text-[var(--ink-soft)]"
+                    ? "pink-cta"
+                    : "border border-white/15 bg-white/5 text-[var(--ink-soft)]"
                 }`}
               >
                 {c}
               </button>
             ))}
           </div>
-          <Button onClick={addGoal} disabled={busy || !title.trim()}>
+          <Button className="pink-cta border-0" onClick={addGoal} disabled={busy || !title.trim()}>
             Add goal
           </Button>
         </div>
 
-        <ul className="space-y-6">
+        <ul className="grid gap-4 md:grid-cols-2">
           {goals.map((goal) => (
-            <li key={goal.id} className="border-b border-black/6 pb-6 last:border-0">
+            <li
+              key={goal.id}
+              className="rounded-2xl border border-white/10 bg-white/5 p-4"
+            >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.14em] text-[var(--moss)]">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-[var(--pink)]">
                     {goal.category}
                   </p>
-                  <h3 className="mt-1 font-display text-xl text-[var(--ink)]">
+                  <h3 className="mt-1 text-lg font-semibold text-white">
                     {goal.title}
                   </h3>
                 </div>
                 <button
                   type="button"
-                  className="text-xs text-[var(--ink-soft)] hover:text-red-700"
+                  className="text-xs text-[var(--ink-soft)] hover:text-red-300"
                   onClick={() => removeGoal(goal.id)}
                   disabled={busy}
                 >
                   Remove
                 </button>
               </div>
+              <p className="led-number mt-3 text-3xl">{goal.currentPercent}%</p>
               <div className="mt-3 flex items-center gap-3">
                 <input
                   type="range"
@@ -156,16 +160,13 @@ export function GoalsView() {
                       currentPercent: Number(e.target.value),
                     })
                   }
-                  className="w-full accent-[var(--moss)]"
+                  className="w-full accent-[var(--pink)]"
                   disabled={busy}
                 />
-                <span className="w-10 text-right text-sm tabular-nums text-[var(--ink)]">
-                  {goal.currentPercent}%
-                </span>
               </div>
               <Progress value={goal.currentPercent} className="mt-2 h-1.5" />
               <Textarea
-                className="mt-3"
+                className="mt-3 border-white/15 bg-white/5"
                 value={goal.notes}
                 onChange={(e) =>
                   setGoals((prev) =>

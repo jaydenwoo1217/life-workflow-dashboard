@@ -4,20 +4,25 @@ export function Section({
   action,
   children,
   className = "",
+  chip,
 }: {
   title: string;
   subtitle?: string;
   action?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  chip?: string;
 }) {
   return (
-    <section className={`animate-rise-delay ${className}`}>
-      <div className="mb-4 flex items-end justify-between gap-3">
+    <section className={`glass-card p-5 sm:p-6 ${className}`}>
+      <div className="mb-4 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl tracking-tight text-[var(--ink)] sm:text-3xl">
-            {title}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              {title}
+            </h2>
+            {chip ? <span className="pill-chip">{chip}</span> : null}
+          </div>
           {subtitle ? (
             <p className="mt-1 text-sm text-[var(--ink-soft)]">{subtitle}</p>
           ) : null}
