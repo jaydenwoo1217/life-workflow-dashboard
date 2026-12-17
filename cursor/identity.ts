@@ -293,7 +293,16 @@ function devViewer(): Identity {
   if (typeof process === "undefined") {
     return { verified: false, reason: "missing_header" };
   }
-  if (trimmed(process.env.CURSOR_APP_ID) !== "" || trimmed(process.env.VERCEL) !== "") {
+  // Cursor-hosted apps set CURSOR_APP_ID and require a signed header.
+  if (trimmed(process.env.CURSOR_APP_ID) !== "") {
+    return { verified: false, reason: "missing_header" };
+  }
+  // Solo Vercel deploys (ORBIT_SOLO=1) share one personal owner across devices.
+  // Cursor's VERCEL flag alone would otherwise 401 every API call.
+  const solo =
+    trimmed(process.env.ORBIT_SOLO) === "1" ||
+    trimmed(process.env.ORBIT_SOLO)?.toLowerCase() === "true";
+  if (trimmed(process.env.VERCEL) !== "" && !solo) {
     return { verified: false, reason: "missing_header" };
   }
   const value: unknown = DEV_VIEWER;
