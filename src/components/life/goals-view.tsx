@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "./shell";
+import { goalInSpace, useSpace } from "@/lib/space";
 import type { Goal } from "@/lib/types";
 
 export function GoalsView() {
   const [goals, setGoals] = useState<Goal[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
+  const { space } = useSpace();
 
   async function refresh() {
     const res = await fetch("/api/goals");
@@ -22,14 +24,17 @@ export function GoalsView() {
   const groups = useMemo(() => {
     const map = new Map<string, Goal[]>();
     for (const g of goals) {
+      if (!goalInSpace(g, space)) continue;
       const list = map.get(g.category) ?? [];
       list.push(g);
       map.set(g.category, list);
     }
     return [...map.entries()];
-  }, [goals]);
+  }, [goals, space]);
 
-  const active = goals.find((g) => g.id === openId) ?? null;
+  const visibleGoals = goals.filter((g) => goalInSpace(g, space));
+  const active =
+    visibleGoals.find((g) => g.id === openId) ?? visibleGoals[0] ?? null;
 
   async function toggle(stepId: string, done: boolean) {
     const res = await fetch("/api/goals", {

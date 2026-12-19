@@ -287,6 +287,11 @@ export const SEED_PAGES: {
     subject: "Physics",
     body: "Module 5\nModule 6\nModule 7\nPracticals",
   },
+  {
+    title: "Personal",
+    subject: null,
+    body: "Gym\nP plates\nSave\nWeekend",
+  },
 ];
 
 export const SEED_BOTS = [

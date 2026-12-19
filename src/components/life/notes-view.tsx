@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Shell } from "./shell";
+import { pageInSpace, useSpace } from "@/lib/space";
 import type { PageDoc } from "@/lib/types";
 
 export function NotesView() {
   const [pages, setPages] = useState<PageDoc[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [saved, setSaved] = useState("Saved");
+  const { space } = useSpace();
 
   async function refresh() {
     const res = await fetch("/api/pages");
@@ -20,7 +22,9 @@ export function NotesView() {
     refresh();
   }, []);
 
-  const active = pages.find((p) => p.id === activeId) ?? pages[0] ?? null;
+  const visible = pages.filter((p) => pageInSpace(p, space));
+  const active =
+    visible.find((p) => p.id === activeId) ?? visible[0] ?? null;
 
   async function save(page: PageDoc) {
     setSaved("Saving");
@@ -36,7 +40,11 @@ export function NotesView() {
     const res = await fetch("/api/pages", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ title: "Untitled", body: "" }),
+      body: JSON.stringify({
+        title: "Untitled",
+        body: "",
+        subject: space === "academics" ? "General" : null,
+      }),
     });
     const json = (await res.json()) as { page: PageDoc };
     setPages((p) => [...p, json.page]);
@@ -54,7 +62,7 @@ export function NotesView() {
           >
             New page
           </button>
-          {pages.map((page) => (
+          {visible.map((page) => (
             <button
               key={page.id}
               type="button"

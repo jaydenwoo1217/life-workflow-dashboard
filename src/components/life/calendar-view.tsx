@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "./shell";
 import { CALENDAR_COLORS } from "@/lib/calendar-seed";
+import { eventInSpace, useSpace } from "@/lib/space";
 import { eventDayKey, formatEventTime, sydneyTodayKey } from "@/lib/format";
 import type { CalendarEvent, CalendarPayload } from "@/lib/types";
 
@@ -74,6 +75,7 @@ export function CalendarView() {
   const [routines, setRoutines] = useState(false);
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   const [loading, setLoading] = useState(true);
+  const { space } = useSpace();
 
   useEffect(() => {
     const key = sydneyTodayKey();
@@ -96,6 +98,7 @@ export function CalendarView() {
   );
 
   const visible = events.filter((e) => {
+    if (!eventInSpace(e, space)) return false;
     if (hidden[e.calendar]) return false;
     if (!routines && isRoutine(e.title)) return false;
     return true;
@@ -155,7 +158,11 @@ export function CalendarView() {
       </div>
 
       <div className="mb-3 flex flex-wrap gap-2">
-        {Object.entries(CALENDAR_COLORS).map(([name, color]) => (
+        {Object.entries(CALENDAR_COLORS)
+          .filter(([name]) =>
+            events.some((e) => e.calendar === name && eventInSpace(e, space)),
+          )
+          .map(([name, color]) => (
           <button
             key={name}
             type="button"

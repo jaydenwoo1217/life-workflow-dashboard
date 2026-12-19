@@ -10,6 +10,7 @@ import {
   formatEventRange,
   sydneyTodayKey,
 } from "@/lib/format";
+import { eventInSpace, goalInSpace, useSpace } from "@/lib/space";
 import type { CalendarPayload, Goal } from "@/lib/types";
 
 function isRoutine(title: string) {
@@ -21,6 +22,7 @@ export function TodayView() {
   const [todayKey, setTodayKey] = useState("");
   const [events, setEvents] = useState<CalendarPayload["events"]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
+  const { space } = useSpace();
 
   useEffect(() => {
     setDay(formatDayHeading());
@@ -30,7 +32,7 @@ export function TodayView() {
   useEffect(() => {
     if (!todayKey) return;
     Promise.all([
-      fetch(`/api/calendar?days=1&start=${todayKey}T00:00:00%2B11:00`).then((r) => r.json()),
+      fetch(`/api/calendar?days=2&start=${todayKey}T00:00:00%2B11:00`).then((r) => r.json()),
       fetch("/api/goals").then((r) => r.json()),
     ]).then(([cal, g]) => {
       setEvents(cal.events ?? []);
@@ -41,12 +43,16 @@ export function TodayView() {
   const todayEvents = useMemo(
     () =>
       events.filter(
-        (e) => eventDayKey(e.start) === todayKey && !isRoutine(e.title),
+        (e) =>
+          eventDayKey(e.start) === todayKey &&
+          !isRoutine(e.title) &&
+          eventInSpace(e, space),
       ),
-    [events, todayKey],
+    [events, todayKey, space],
   );
 
   const nextSteps = goals
+    .filter((g) => goalInSpace(g, space))
     .flatMap((g) => {
       const step = g.steps.find((s) => !s.done);
       return step ? [{ goal: g, step }] : [];

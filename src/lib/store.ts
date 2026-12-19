@@ -272,6 +272,27 @@ export async function ensureSeeded(owner: string) {
         [randomUUID(), owner, page.title, page.body, page.subject, index],
       );
     }
+  } else {
+    const existing = await sql<{ title: string }>(
+      "select title from pages where owner = $1",
+      [owner],
+    );
+    const titles = new Set(existing.map((row) => row.title));
+    for (const page of SEED_PAGES) {
+      if (titles.has(page.title)) continue;
+      await sql(
+        `insert into pages (id, owner, title, body, subject, sort_order)
+         values ($1,$2,$3,$4,$5,$6)`,
+        [
+          randomUUID(),
+          owner,
+          page.title,
+          page.body,
+          page.subject,
+          titles.size,
+        ],
+      );
+    }
   }
 
   const [{ count: eventCount } = { count: "0" }] = await sql<{ count: string }>(
