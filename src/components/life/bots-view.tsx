@@ -24,9 +24,24 @@ export function BotsView() {
   }
 
   useEffect(() => {
-    refresh()
-      .catch((e) => setError(e instanceof Error ? e.message : "Error"))
-      .finally(() => setLoading(false));
+    let cancelled = false;
+    fetch("/api/bots")
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Could not load bots.");
+        return (await res.json()) as { bots: GrokBot[] };
+      })
+      .then((json) => {
+        if (!cancelled) setBots(json.bots);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : "Error");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function addBot() {

@@ -3,15 +3,15 @@
 import {
   createContext,
   useContext,
-  useEffect,
   useMemo,
-  useState,
 } from "react";
+import { useClientSnapshot } from "./client-store";
 import type { CalendarEvent, Goal, PageDoc } from "./types";
 
 export type Space = "academics" | "personal";
 
 const KEY = "orbit-space";
+const SPACE_EVENT = "orbit-space";
 
 const ACADEMIC_CALENDARS = new Set([
   "EXAMS",
@@ -34,20 +34,33 @@ const SpaceContext = createContext<{
   setSpace: (space: Space) => void;
 }>({ space: "academics", setSpace: () => undefined });
 
-export function SpaceProvider({ children }: { children: React.ReactNode }) {
-  const [space, setSpaceState] = useState<Space>("academics");
+function subscribeSpace(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener(SPACE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener(SPACE_EVENT, onStoreChange);
+  };
+}
 
-  useEffect(() => {
-    const saved = window.localStorage.getItem(KEY);
-    if (saved === "personal" || saved === "academics") setSpaceState(saved);
-  }, []);
+function readSpace(): Space {
+  const saved = window.localStorage.getItem(KEY);
+  return saved === "personal" ? "personal" : "academics";
+}
+
+export function SpaceProvider({ children }: { children: React.ReactNode }) {
+  const space = useClientSnapshot<Space>(
+    subscribeSpace,
+    readSpace,
+    () => "academics",
+  );
 
   const value = useMemo(
     () => ({
       space,
       setSpace: (next: Space) => {
-        setSpaceState(next);
         window.localStorage.setItem(KEY, next);
+        window.dispatchEvent(new Event(SPACE_EVENT));
       },
     }),
     [space],

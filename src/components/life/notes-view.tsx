@@ -11,15 +11,18 @@ export function NotesView() {
   const [saved, setSaved] = useState("Saved");
   const { space } = useSpace();
 
-  async function refresh() {
-    const res = await fetch("/api/pages");
-    const json = (await res.json()) as { pages: PageDoc[] };
-    setPages(json.pages);
-    setActiveId((id) => id ?? json.pages[0]?.id ?? null);
-  }
-
   useEffect(() => {
-    refresh();
+    let cancelled = false;
+    fetch("/api/pages")
+      .then((res) => res.json())
+      .then((json: { pages: PageDoc[] }) => {
+        if (cancelled) return;
+        setPages(json.pages);
+        setActiveId((id) => id ?? json.pages[0]?.id ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const visible = pages.filter((p) => pageInSpace(p, space));

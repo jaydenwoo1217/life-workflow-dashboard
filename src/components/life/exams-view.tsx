@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Shell } from "./shell";
 import { subjectSummary } from "@/lib/progress";
+import { useSpace } from "@/lib/space";
 import type { ExamMark, PageDoc } from "@/lib/types";
 
 const ORDER = [
@@ -19,18 +21,26 @@ export function ExamsView() {
   const [marks, setMarks] = useState<ExamMark[]>([]);
   const [pages, setPages] = useState<PageDoc[]>([]);
   const [subject, setSubject] = useState(ORDER[0]!);
-
-  async function refresh() {
-    const [m, p] = await Promise.all([
-      fetch("/api/marks").then((r) => r.json()),
-      fetch("/api/pages").then((r) => r.json()),
-    ]);
-    setMarks(m.marks ?? []);
-    setPages(p.pages ?? []);
-  }
+  const { space } = useSpace();
+  const router = useRouter();
 
   useEffect(() => {
-    refresh();
+    if (space === "personal") router.replace("/");
+  }, [space, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/marks").then((r) => r.json()),
+      fetch("/api/pages").then((r) => r.json()),
+    ]).then(([m, p]) => {
+      if (cancelled) return;
+      setMarks(m.marks ?? []);
+      setPages(p.pages ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const subjects = useMemo(() => {
@@ -70,6 +80,16 @@ export function ExamsView() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id: next.id, title: next.title, body: next.body }),
     });
+  }
+
+  if (space === "personal") {
+    return (
+      <Shell>
+        <p className="text-sm text-[var(--muted-foreground)]">
+          Subjects live in Academics.
+        </p>
+      </Shell>
+    );
   }
 
   return (

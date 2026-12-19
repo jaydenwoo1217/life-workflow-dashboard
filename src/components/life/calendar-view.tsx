@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Shell } from "./shell";
 import { CALENDAR_COLORS } from "@/lib/calendar-seed";
+import { useClientValue } from "@/lib/client-store";
 import { eventInSpace, useSpace } from "@/lib/space";
 import { eventDayKey, formatEventTime, sydneyTodayKey } from "@/lib/format";
 import type { CalendarEvent, CalendarPayload } from "@/lib/types";
@@ -68,28 +69,33 @@ function layoutDay(events: CalendarEvent[]) {
 }
 
 export function CalendarView() {
-  const [today, setToday] = useState("");
-  const [weekStart, setWeekStart] = useState("");
+  const today = useClientValue(sydneyTodayKey, "");
+  const [weekOffset, setWeekOffset] = useState(0);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [loadedWeek, setLoadedWeek] = useState("");
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [routines, setRoutines] = useState(false);
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
-  const [loading, setLoading] = useState(true);
   const { space } = useSpace();
-
-  useEffect(() => {
-    const key = sydneyTodayKey();
-    setToday(key);
-    setWeekStart(mondayOf(key));
-  }, []);
+  const weekStart = today ? addDays(mondayOf(today), weekOffset * 7) : "";
+  const loading = Boolean(weekStart) && loadedWeek !== weekStart;
 
   useEffect(() => {
     if (!weekStart) return;
-    setLoading(true);
+    let cancelled = false;
     fetch(`/api/calendar?days=7&start=${weekStart}T00:00:00%2B11:00`)
       .then((r) => r.json())
-      .then((json: CalendarPayload) => setEvents(json.events ?? []))
-      .finally(() => setLoading(false));
+      .then((json: CalendarPayload) => {
+        if (cancelled) return;
+        setEvents(json.events ?? []);
+        setLoadedWeek(weekStart);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadedWeek(weekStart);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [weekStart]);
 
   const days = useMemo(
@@ -120,21 +126,21 @@ export function CalendarView() {
         <button
           type="button"
           className="rounded-full border border-[var(--border)] px-3 py-1 text-sm"
-          onClick={() => today && setWeekStart(mondayOf(today))}
+          onClick={() => setWeekOffset(0)}
         >
           Today
         </button>
         <button
           type="button"
           className="rounded-full px-2 py-1 text-lg"
-          onClick={() => setWeekStart((s) => addDays(s, -7))}
+          onClick={() => setWeekOffset((offset) => offset - 1)}
         >
           ‹
         </button>
         <button
           type="button"
           className="rounded-full px-2 py-1 text-lg"
-          onClick={() => setWeekStart((s) => addDays(s, 7))}
+          onClick={() => setWeekOffset((offset) => offset + 1)}
         >
           ›
         </button>
