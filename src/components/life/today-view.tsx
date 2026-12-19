@@ -4,40 +4,48 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Shell } from "./shell";
 import { CALENDAR_COLORS } from "@/lib/calendar-seed";
+import { useClientSnapshot, useClientValue } from "@/lib/client-store";
 import {
   eventDayKey,
   formatDayHeading,
   formatEventRange,
   sydneyTodayKey,
 } from "@/lib/format";
-import { eventInSpace, goalInSpace, useSpace } from "@/lib/space";
-import type { CalendarPayload, Goal } from "@/lib/types";
+import { eventInSpace, useSpace } from "@/lib/space";
+import {
+  getSummerGoalsServerSnapshot,
+  getSummerGoalsSnapshot,
+  isGoalComplete,
+  subscribeSummerGoals,
+} from "@/lib/summer-goals";
+import type { CalendarPayload } from "@/lib/types";
 
 function isRoutine(title: string) {
   return /^(sleep|get ready|wind down)$/i.test(title);
 }
 
 export function TodayView() {
-  const [day, setDay] = useState("");
-  const [todayKey, setTodayKey] = useState("");
+  const day = useClientValue(formatDayHeading, "Today");
+  const todayKey = useClientValue(sydneyTodayKey, "");
   const [events, setEvents] = useState<CalendarPayload["events"]>([]);
-  const [goals, setGoals] = useState<Goal[]>([]);
   const { space } = useSpace();
-
-  useEffect(() => {
-    setDay(formatDayHeading());
-    setTodayKey(sydneyTodayKey());
-  }, []);
+  const goals = useClientSnapshot(
+    subscribeSummerGoals,
+    getSummerGoalsSnapshot,
+    getSummerGoalsServerSnapshot,
+  );
 
   useEffect(() => {
     if (!todayKey) return;
-    Promise.all([
-      fetch(`/api/calendar?days=2&start=${todayKey}T00:00:00%2B11:00`).then((r) => r.json()),
-      fetch("/api/goals").then((r) => r.json()),
-    ]).then(([cal, g]) => {
-      setEvents(cal.events ?? []);
-      setGoals(g.goals ?? []);
-    });
+    let cancelled = false;
+    fetch(`/api/calendar?days=2&start=${todayKey}T00:00:00%2B11:00`)
+      .then((r) => r.json())
+      .then((cal: CalendarPayload) => {
+        if (!cancelled) setEvents(cal.events ?? []);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [todayKey]);
 
   const todayEvents = useMemo(
@@ -52,11 +60,7 @@ export function TodayView() {
   );
 
   const nextSteps = goals
-    .filter((g) => goalInSpace(g, space))
-    .flatMap((g) => {
-      const step = g.steps.find((s) => !s.done);
-      return step ? [{ goal: g, step }] : [];
-    })
+    .filter((goal) => goal.space === space && !isGoalComplete(goal))
     .slice(0, 6);
 
   return (
@@ -100,10 +104,12 @@ export function TodayView() {
             </Link>
           </div>
           <ul className="space-y-2">
-            {nextSteps.map(({ goal, step }) => (
-              <li key={step.id}>
-                <p className="text-sm">{step.title}</p>
-                <p className="text-xs text-[var(--muted-foreground)]">{goal.category}</p>
+            {nextSteps.map((goal) => (
+              <li key={goal.id}>
+                <p className="text-sm">{goal.title}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">
+                  Summer 2026–27
+                </p>
               </li>
             ))}
           </ul>
