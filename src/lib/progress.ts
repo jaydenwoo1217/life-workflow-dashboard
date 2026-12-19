@@ -80,7 +80,7 @@ export function subjectSummary(marks: ExamMark[]) {
   }
   return [...bySubject.entries()].map(([subject, list]) => {
     const scored = list.filter((m) => m.mark !== null);
-    const latest = scored[0] ?? list[0]!;
+    const latest = scored[0] ?? list[0] ?? null;
     const avg =
       scored.length === 0
         ? null
@@ -89,7 +89,7 @@ export function subjectSummary(marks: ExamMark[]) {
               scored.length) *
               10,
           ) / 10;
-    const target = latest.targetMark;
+    const target = latest?.targetMark ?? null;
     let pace: string = "awaiting";
     if (avg !== null && target !== null) {
       if (avg >= target) pace = "ahead";

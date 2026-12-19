@@ -1,7 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "./db";
-import { SEED_BOTS, SEED_GOALS, SEED_MARKS } from "./seed-data";
-import type { ExamMark, Goal, GoalStep, GrokBot } from "./types";
+import { seedCalendarEvents } from "./calendar-seed";
+import {
+  SEED_BOTS,
+  SEED_GOALS,
+  SEED_MARKS,
+  SEED_PAGES,
+  SEED_VERSION,
+} from "./seed-data";
+import type {
+  CalendarEvent,
+  ExamMark,
+  Goal,
+  GoalStep,
+  GrokBot,
+  PageDoc,
+} from "./types";
 
 type GoalRow = {
   id: string;
@@ -132,7 +146,27 @@ function mapBot(row: BotRow): GrokBot {
   };
 }
 
+async function reseedIfNeeded(owner: string) {
+  const rows = await sql<{ value: string }>(
+    "select value from app_meta where key = $1",
+    [`seed:${owner}`],
+  ).catch(() => [] as { value: string }[]);
+  if (rows[0]?.value === SEED_VERSION) return;
+  await sql("delete from goal_steps where owner = $1", [owner]);
+  await sql("delete from goals where owner = $1", [owner]);
+  await sql("delete from exam_marks where owner = $1", [owner]);
+  await sql("delete from grok_bots where owner = $1", [owner]);
+  await sql("delete from pages where owner = $1", [owner]);
+  await sql("delete from calendar_events where owner = $1", [owner]);
+  await sql(
+    `insert into app_meta (key, value) values ($1, $2)
+     on conflict (key) do update set value = excluded.value`,
+    [`seed:${owner}`, SEED_VERSION],
+  );
+}
+
 export async function ensureSeeded(owner: string) {
+  await reseedIfNeeded(owner);
   const [{ count: goalCount } = { count: "0" }] = await sql<{ count: string }>(
     "select count(*)::text as count from goals where owner = $1",
     [owner],
@@ -221,6 +255,45 @@ export async function ensureSeeded(owner: string) {
           bot.status,
           bot.notes,
           bot.sortOrder ?? index,
+        ],
+      );
+    }
+  }
+
+  const [{ count: pageCount } = { count: "0" }] = await sql<{ count: string }>(
+    "select count(*)::text as count from pages where owner = $1",
+    [owner],
+  );
+  if (Number(pageCount) === 0) {
+    for (const [index, page] of SEED_PAGES.entries()) {
+      await sql(
+        `insert into pages (id, owner, title, body, subject, sort_order)
+         values ($1,$2,$3,$4,$5,$6)`,
+        [randomUUID(), owner, page.title, page.body, page.subject, index],
+      );
+    }
+  }
+
+  const [{ count: eventCount } = { count: "0" }] = await sql<{ count: string }>(
+    "select count(*)::text as count from calendar_events where owner = $1",
+    [owner],
+  );
+  if (Number(eventCount) === 0) {
+    for (const event of seedCalendarEvents()) {
+      await sql(
+        `insert into calendar_events
+          (id, owner, title, start_at, end_at, all_day, location, calendar, description)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+        [
+          `${owner}:${event.id}`,
+          owner,
+          event.title,
+          event.start,
+          event.end,
+          event.allDay ? 1 : 0,
+          event.location ?? null,
+          event.calendar,
+          event.description ?? null,
         ],
       );
     }
@@ -383,9 +456,9 @@ export async function upsertMark(
       `update exam_marks set
         subject = coalesce($3, subject),
         assessment = coalesce($4, assessment),
-        mark = coalesce($5, mark),
+        mark = case when $12 then $5 else mark end,
         max_mark = coalesce($6, max_mark),
-        target_mark = coalesce($7, target_mark),
+        target_mark = case when $13 then $7 else target_mark end,
         weight = coalesce($8, weight),
         term = coalesce($9, term),
         notes = coalesce($10, notes),
@@ -405,6 +478,8 @@ export async function upsertMark(
         input.term ?? null,
         input.notes ?? null,
         input.assessedOn ?? null,
+        input.mark !== undefined,
+        input.targetMark !== undefined,
       ],
     );
     if (!rows[0]) throw new Error("mark_not_found");
@@ -493,4 +568,172 @@ export async function upsertBot(
 
 export async function deleteBot(owner: string, id: string) {
   await sql("delete from grok_bots where id = $1 and owner = $2", [id, owner]);
+}
+
+type PageRow = {
+  id: string;
+  title: string;
+  body: string;
+  subject: string | null;
+  sort_order: number;
+  updated_at: string;
+};
+
+function mapPage(row: PageRow): PageDoc {
+  return {
+    id: row.id,
+    title: row.title,
+    body: row.body,
+    subject: row.subject,
+    sortOrder: Number(row.sort_order),
+    updatedAt: String(row.updated_at),
+  };
+}
+
+export async function listPages(owner: string): Promise<PageDoc[]> {
+  await ensureSeeded(owner);
+  const rows = await sql<PageRow>(
+    "select * from pages where owner = $1 order by sort_order asc",
+    [owner],
+  );
+  return rows.map(mapPage);
+}
+
+export async function upsertPage(
+  owner: string,
+  input: Partial<PageDoc> & { title?: string },
+): Promise<PageDoc> {
+  await ensureSeeded(owner);
+  if (input.id) {
+    const rows = await sql<PageRow>(
+      `update pages set
+        title = coalesce($3, title),
+        body = coalesce($4, body),
+        subject = coalesce($5, subject),
+        updated_at = now()
+       where id = $1 and owner = $2
+       returning *`,
+      [
+        input.id,
+        owner,
+        input.title ?? null,
+        input.body ?? null,
+        input.subject ?? null,
+      ],
+    );
+    if (!rows[0]) throw new Error("page_not_found");
+    return mapPage(rows[0]);
+  }
+  const rows = await sql<PageRow>(
+    `insert into pages (id, owner, title, body, subject, sort_order)
+     values ($1,$2,$3,$4,$5,
+       (select coalesce(max(sort_order), -1) + 1 from pages where owner = $2))
+     returning *`,
+    [
+      randomUUID(),
+      owner,
+      input.title ?? "Untitled",
+      input.body ?? "",
+      input.subject ?? null,
+    ],
+  );
+  return mapPage(rows[0]!);
+}
+
+type EventRow = {
+  id: string;
+  title: string;
+  start_at: string;
+  end_at: string;
+  all_day: number;
+  location: string | null;
+  calendar: string;
+  description: string | null;
+};
+
+function mapEvent(row: EventRow): CalendarEvent {
+  return {
+    id: row.id,
+    title: row.title,
+    start: new Date(row.start_at).toISOString(),
+    end: new Date(row.end_at).toISOString(),
+    allDay: Number(row.all_day) === 1,
+    location: row.location ?? undefined,
+    calendar: row.calendar,
+    description: row.description ?? undefined,
+  };
+}
+
+export async function listCalendarEvents(
+  owner: string,
+  fromIso: string,
+  toIso: string,
+): Promise<CalendarEvent[]> {
+  await ensureSeeded(owner);
+  const rows = await sql<EventRow>(
+    `select * from calendar_events
+     where owner = $1 and start_at < $3 and end_at > $2
+     order by start_at asc`,
+    [owner, fromIso, toIso],
+  );
+  return rows.map(mapEvent);
+}
+
+export async function upsertCalendarEvent(
+  owner: string,
+  input: Partial<CalendarEvent> & { title?: string },
+): Promise<CalendarEvent> {
+  await ensureSeeded(owner);
+  if (input.id) {
+    const rows = await sql<EventRow>(
+      `update calendar_events set
+        title = coalesce($3, title),
+        start_at = coalesce($4, start_at),
+        end_at = coalesce($5, end_at),
+        location = coalesce($6, location),
+        calendar = coalesce($7, calendar),
+        description = coalesce($8, description),
+        updated_at = now()
+       where id = $1 and owner = $2
+       returning *`,
+      [
+        input.id,
+        owner,
+        input.title ?? null,
+        input.start ?? null,
+        input.end ?? null,
+        input.location ?? null,
+        input.calendar ?? null,
+        input.description ?? null,
+      ],
+    );
+    if (!rows[0]) throw new Error("event_not_found");
+    return mapEvent(rows[0]);
+  }
+  const id = randomUUID();
+  const rows = await sql<EventRow>(
+    `insert into calendar_events
+      (id, owner, title, start_at, end_at, all_day, location, calendar, description)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+     returning *`,
+    [
+      id,
+      owner,
+      input.title ?? "New event",
+      input.start ?? new Date().toISOString(),
+      input.end ?? new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      input.allDay ? 1 : 0,
+      input.location ?? null,
+      input.calendar ?? "TIMESLOTTING",
+      input.description ?? null,
+    ],
+  );
+  return mapEvent(rows[0]!);
+}
+
+export async function deleteCalendarEvent(owner: string, id: string) {
+  await sql("delete from calendar_events where id = $1 and owner = $2", [
+    id,
+    owner,
+  ]);
 }

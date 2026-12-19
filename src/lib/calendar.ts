@@ -1,4 +1,6 @@
-import { sampleCalendarEvents } from "./seed-data";
+import { requireIdentity } from "../../cursor/identity";
+import { CALENDAR_COLORS } from "./calendar-seed";
+import { listCalendarEvents } from "./store";
 import type { CalendarEvent, CalendarPayload } from "./types";
 
 const TIME_ZONE = "Australia/Sydney";
@@ -35,9 +37,10 @@ async function getAccessToken(): Promise<string | null> {
   return json.access_token ?? null;
 }
 
-async function listCalendarEvents(
+async function listGoogleEvents(
   accessToken: string,
   calendarId: string,
+  calendarName: string,
   timeMin: string,
   timeMax: string,
 ): Promise<CalendarEvent[]> {
@@ -48,7 +51,7 @@ async function listCalendarEvents(
   url.searchParams.set("timeMax", timeMax);
   url.searchParams.set("singleEvents", "true");
   url.searchParams.set("orderBy", "startTime");
-  url.searchParams.set("maxResults", "100");
+  url.searchParams.set("maxResults", "250");
   url.searchParams.set("timeZone", TIME_ZONE);
 
   const res = await fetch(url, {
@@ -56,14 +59,11 @@ async function listCalendarEvents(
   });
   if (!res.ok) return [];
   const json = (await res.json()) as { items?: GoogleListItem[] };
-  const calendarName =
-    calendarId === "primary" ? "TIMESLOTTING" : calendarId.split("@")[0] ?? calendarId;
-
   return (json.items ?? []).map((item) => {
     const start = item.start?.dateTime ?? item.start?.date ?? "";
     const end = item.end?.dateTime ?? item.end?.date ?? "";
     return {
-      id: item.id ?? `${calendarId}-${start}-${item.summary ?? "event"}`,
+      id: item.id ?? `${calendarId}-${start}`,
       title: item.summary ?? "(no title)",
       start,
       end,
@@ -75,23 +75,33 @@ async function listCalendarEvents(
   });
 }
 
-export async function getCalendarPayload(rangeDays = 7): Promise<CalendarPayload> {
-  const now = new Date();
-  const timeMin = new Date(now);
-  timeMin.setHours(0, 0, 0, 0);
-  const timeMax = new Date(timeMin);
-  timeMax.setDate(timeMax.getDate() + rangeDays);
+const GOOGLE_CALENDARS: { id: string; name: string }[] = [
+  { id: "primary", name: "TIMESLOTTING" },
+];
+
+export async function getCalendarPayload(
+  request: Request,
+  rangeDays = 7,
+  startIso?: string,
+): Promise<CalendarPayload | Response> {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) return identity;
+
+  const start = startIso
+    ? new Date(startIso)
+    : new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: TIME_ZONE })}T00:00:00+11:00`);
+  const end = new Date(start.getTime() + rangeDays * 24 * 60 * 60 * 1000);
 
   const accessToken = await getAccessToken();
   if (accessToken) {
-    const calendarIds = ["primary"];
     const batches = await Promise.all(
-      calendarIds.map((id) =>
-        listCalendarEvents(
+      GOOGLE_CALENDARS.map((cal) =>
+        listGoogleEvents(
           accessToken,
-          id,
-          timeMin.toISOString(),
-          timeMax.toISOString(),
+          cal.id,
+          cal.name,
+          start.toISOString(),
+          end.toISOString(),
         ),
       ),
     );
@@ -101,17 +111,20 @@ export async function getCalendarPayload(rangeDays = 7): Promise<CalendarPayload
         source: "google",
         timeZone: TIME_ZONE,
         events,
-        calendars: ["primary"],
+        calendars: Object.keys(CALENDAR_COLORS),
       };
     }
   }
 
+  const events = await listCalendarEvents(
+    identity.sub,
+    start.toISOString(),
+    end.toISOString(),
+  );
   return {
-    source: "sample",
+    source: "saved",
     timeZone: TIME_ZONE,
-    events: sampleCalendarEvents(),
-    calendars: ["TIMESLOTTING", "GYM", "Events", "EXAMS"],
-    message:
-      "Showing your saved Sydney schedule. Add Google Calendar secrets for live sync.",
+    events,
+    calendars: Object.keys(CALENDAR_COLORS),
   };
 }

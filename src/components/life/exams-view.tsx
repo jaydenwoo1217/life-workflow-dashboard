@@ -1,266 +1,161 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Shell, PageAction } from "./shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { formatMarkDate } from "@/lib/format";
-import { paceChip, paceLabel, subjectSummary } from "@/lib/progress";
-import type { ExamMark } from "@/lib/types";
+import { Shell } from "./shell";
+import { subjectSummary } from "@/lib/progress";
+import type { ExamMark, PageDoc } from "@/lib/types";
+
+const ORDER = [
+  "English Advanced",
+  "English Extension 1",
+  "Mathematics Advanced",
+  "Mathematics Extension 1",
+  "Mathematics Extension 2",
+  "Physics",
+  "Legal Studies",
+];
 
 export function ExamsView() {
   const [marks, setMarks] = useState<ExamMark[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [subject, setSubject] = useState("");
-  const [assessment, setAssessment] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pages, setPages] = useState<PageDoc[]>([]);
+  const [subject, setSubject] = useState(ORDER[0]!);
 
   async function refresh() {
-    const res = await fetch("/api/marks");
-    if (!res.ok) throw new Error("Could not load exam marks.");
-    const json = (await res.json()) as { marks: ExamMark[] };
-    setMarks(json.marks);
+    const [m, p] = await Promise.all([
+      fetch("/api/marks").then((r) => r.json()),
+      fetch("/api/pages").then((r) => r.json()),
+    ]);
+    setMarks(m.marks ?? []);
+    setPages(p.pages ?? []);
   }
 
   useEffect(() => {
-    refresh()
-      .catch((e) => setError(e instanceof Error ? e.message : "Error"))
-      .finally(() => setLoading(false));
+    refresh();
   }, []);
 
-  const subjects = useMemo(() => subjectSummary(marks), [marks]);
+  const subjects = useMemo(() => {
+    const summary = subjectSummary(marks);
+    return ORDER.map(
+      (name) =>
+        summary.find((s) => s.subject === name) ?? {
+          subject: name,
+          list: [],
+          latest: null,
+          avg: null,
+          target: null,
+          pace: "awaiting",
+        },
+    );
+  }, [marks]);
 
-  async function addMark() {
-    if (!subject.trim() || !assessment.trim()) return;
-    setBusy(true);
-    try {
-      const res = await fetch("/api/marks", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          subject: subject.trim(),
-          assessment: assessment.trim(),
-          mark: null,
-          maxMark: 100,
-          targetMark: 80,
-        }),
-      });
-      if (!res.ok) throw new Error("Could not add assessment.");
-      setSubject("");
-      setAssessment("");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
-    } finally {
-      setBusy(false);
-    }
+  const current = subjects.find((s) => s.subject === subject) ?? subjects[0]!;
+  const page =
+    pages.find((p) => p.subject === subject) ??
+    pages.find((p) => p.title.toLowerCase().includes(subject.split(" ")[0]!.toLowerCase())) ??
+    null;
+
+  async function saveMark(mark: ExamMark, value: number | null) {
+    setMarks((prev) => prev.map((m) => (m.id === mark.id ? { ...m, mark: value } : m)));
+    await fetch("/api/marks", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: mark.id, mark: value }),
+    });
   }
 
-  async function saveMark(mark: ExamMark, patch: Partial<ExamMark>) {
-    setBusy(true);
-    try {
-      const res = await fetch("/api/marks", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ id: mark.id, ...patch }),
-      });
-      if (!res.ok) throw new Error("Could not save mark.");
-      await refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Error");
-    } finally {
-      setBusy(false);
-    }
+  async function savePage(next: PageDoc) {
+    setPages((prev) => prev.map((p) => (p.id === next.id ? next : p)));
+    await fetch("/api/pages", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id: next.id, title: next.title, body: next.body }),
+    });
   }
 
   return (
-    <Shell
-      title="Exams"
-      subtitle="Marks sit apart from goals — scores, targets, and pace per subject."
-      action={<PageAction>+ Assessment</PageAction>}
-    >
-      {loading ? (
-        <p className="text-sm text-[var(--ink-soft)]">Loading marks…</p>
-      ) : null}
-      {error ? (
-        <p className="mb-4 rounded-2xl bg-[var(--blush)] px-4 py-3 text-sm">
-          {error}
-        </p>
-      ) : null}
-
-      <div className="orbit-card mb-6 grid gap-3 p-4 sm:grid-cols-[1fr_1fr_auto]">
-        <Input
-          className="bg-white"
-          placeholder="Subject"
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-        />
-        <Input
-          className="bg-white"
-          placeholder="Assessment name"
-          value={assessment}
-          onChange={(e) => setAssessment(e.target.value)}
-        />
-        <Button
-          className="rounded-full bg-[var(--espresso)] text-[#fcfaf2]"
-          onClick={addMark}
-          disabled={busy || !subject.trim() || !assessment.trim()}
-        >
-          Add
-        </Button>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {subjects.map(({ subject: subj, list, avg, target, pace }) => (
-          <section key={subj} className="orbit-card p-5 animate-rise">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 className="font-display text-3xl tracking-tight">{subj}</h2>
-                <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                  {list.length} assessment{list.length === 1 ? "" : "s"}
-                  {target !== null ? ` · target ${target}` : ""}
-                </p>
-              </div>
-              <span className={paceChip(pace)}>{paceLabel(pace)}</span>
-            </div>
-
-            <p className="font-display mt-4 text-5xl tracking-tight">
-              {avg === null ? "—" : avg}
-              <span className="ml-1 text-2xl text-[var(--ink-soft)]">
-                {avg === null ? "no score yet" : "/ 100 avg"}
+    <Shell>
+      <div className="grid gap-4 lg:grid-cols-[240px_1fr]">
+        <div className="space-y-1">
+          {subjects.map((s) => (
+            <button
+              key={s.subject}
+              type="button"
+              onClick={() => setSubject(s.subject)}
+              className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${
+                s.subject === subject ? "bg-[#e8f0fe] text-[#1967d2]" : "hover:bg-white"
+              }`}
+            >
+              <span>{s.subject}</span>
+              <span className="text-xs text-[var(--muted-foreground)]">
+                {s.avg === null ? "—" : `${s.avg}`}
               </span>
-            </p>
+            </button>
+          ))}
+        </div>
 
-            <div className="mt-4">
-              <p className="section-label mb-2">Assessment trail</p>
-              <div className="month-bars h-16">
-                {list
-                  .slice()
-                  .reverse()
-                  .map((m) => {
-                    const pct =
-                      m.mark === null ? null : (m.mark / m.maxMark) * 100;
-                    return (
-                      <div
-                        key={m.id}
-                        className="flex h-full flex-1 flex-col justify-end"
-                        title={m.assessment}
-                      >
-                        <div
-                          className={`month-bar ${
-                            pct === null
-                              ? "month-bar-ghost"
-                              : pct >= (m.targetMark ?? 0)
-                                ? "month-bar-current"
-                                : ""
-                          }`}
-                          style={{
-                            height: `${pct === null ? 40 : Math.max(12, pct)}%`,
-                          }}
-                        />
-                      </div>
+        <div className="rounded-xl border border-[var(--border)] bg-white p-5">
+          <h2 className="text-2xl font-medium">{current.subject}</h2>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            {current.avg === null ? "No mark yet" : `Average ${current.avg}`}
+            {current.target !== null ? ` · target ${current.target}` : ""}
+          </p>
+
+          <ul className="mt-4 divide-y divide-[var(--border)]">
+            {current.list.map((mark) => (
+              <li key={mark.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{mark.assessment}</p>
+                  <p className="text-xs text-[var(--muted-foreground)]">
+                    {mark.assessedOn?.slice(0, 10)}
+                  </p>
+                </div>
+                <input
+                  type="number"
+                  className="w-16 rounded border border-[var(--border)] px-2 py-1 text-sm"
+                  value={mark.mark ?? ""}
+                  placeholder="—"
+                  onChange={(e) => {
+                    const value = e.target.value === "" ? null : Number(e.target.value);
+                    setMarks((prev) =>
+                      prev.map((m) => (m.id === mark.id ? { ...m, mark: value } : m)),
                     );
-                  })}
-              </div>
-            </div>
+                  }}
+                  onBlur={(e) =>
+                    saveMark(
+                      mark,
+                      e.target.value === "" ? null : Number(e.target.value),
+                    )
+                  }
+                />
+                <span className="text-sm text-[var(--muted-foreground)]">/ {mark.maxMark}</span>
+              </li>
+            ))}
+          </ul>
 
-            <ul className="mt-5 space-y-4">
-              {list.map((mark) => {
-                const pct =
-                  mark.mark === null
-                    ? null
-                    : Math.round((mark.mark / mark.maxMark) * 1000) / 10;
-                return (
-                  <li
-                    key={mark.id}
-                    className="border-t border-[var(--espresso)]/8 pt-4"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <p className="font-medium">{mark.assessment}</p>
-                        <p className="text-xs text-[var(--ink-soft)]">
-                          {[
-                            mark.term,
-                            formatMarkDate(mark.assessedOn),
-                            mark.notes,
-                            mark.weight ? `${mark.weight}% weight` : null,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                      {pct !== null ? (
-                        <span className="font-display text-2xl">{pct}%</span>
-                      ) : (
-                        <span className="chip chip-sky">Awaiting result</span>
-                      )}
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <Input
-                        type="number"
-                        className="w-24 bg-white"
-                        placeholder="Mark"
-                        value={mark.mark ?? ""}
-                        onChange={(e) => {
-                          const value =
-                            e.target.value === ""
-                              ? null
-                              : Number(e.target.value);
-                          setMarks((prev) =>
-                            prev.map((m) =>
-                              m.id === mark.id ? { ...m, mark: value } : m,
-                            ),
-                          );
-                        }}
-                        onBlur={() => saveMark(mark, { mark: mark.mark })}
-                        disabled={busy}
-                      />
-                      <span className="text-sm text-[var(--ink-soft)]">
-                        / {mark.maxMark}
-                      </span>
-                      <span className="text-xs text-[var(--ink-soft)]">
-                        target
-                      </span>
-                      <Input
-                        type="number"
-                        className="w-20 bg-white"
-                        placeholder="80"
-                        value={mark.targetMark ?? ""}
-                        onChange={(e) => {
-                          const value =
-                            e.target.value === ""
-                              ? null
-                              : Number(e.target.value);
-                          setMarks((prev) =>
-                            prev.map((m) =>
-                              m.id === mark.id
-                                ? { ...m, targetMark: value }
-                                : m,
-                            ),
-                          );
-                        }}
-                        onBlur={() =>
-                          saveMark(mark, { targetMark: mark.targetMark })
-                        }
-                        disabled={busy}
-                      />
-                    </div>
-                    {pct !== null && mark.targetMark !== null ? (
-                      <div className="progress-thin mt-3">
-                        <span
-                          style={{
-                            width: `${Math.min(100, (pct / mark.targetMark) * 100)}%`,
-                          }}
-                        />
-                      </div>
-                    ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
+          {page ? (
+            <div className="mt-6">
+              <p className="mb-2 text-xs text-[var(--muted-foreground)]">Notes</p>
+              <textarea
+                className="doc-body min-h-48 rounded-lg bg-[#f8f9fa] p-3"
+                value={page.body}
+                onChange={(e) =>
+                  setPages((prev) =>
+                    prev.map((p) =>
+                      p.id === page.id ? { ...p, body: e.target.value } : p,
+                    ),
+                  )
+                }
+                onBlur={() => page && savePage(page)}
+              onKeyUp={() => {
+                window.clearTimeout((window as unknown as { _n?: number })._n);
+                (window as unknown as { _n?: number })._n = window.setTimeout(() => {
+                  if (page) savePage(page);
+                }, 600);
+              }}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </Shell>
   );

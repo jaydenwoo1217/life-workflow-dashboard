@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Inter } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
-
-const display = Instrument_Serif({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-display",
-});
 
 const sans = Inter({
   subsets: ["latin"],
@@ -14,17 +8,13 @@ const sans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Orbit — Personal Life OS",
-  description:
-    "Warm life planner for calendar, goals, coaches, and exam marks.",
+  title: "Orbit",
+  description: "Calendar, subjects, goals, and notes.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${display.variable} ${sans.variable} h-full antialiased`}
-    >
+    <html lang="en" className={`${sans.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

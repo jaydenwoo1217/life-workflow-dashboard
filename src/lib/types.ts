@@ -46,6 +46,15 @@ export type GrokBot = {
   sortOrder: number;
 };
 
+export type PageDoc = {
+  id: string;
+  title: string;
+  body: string;
+  subject: string | null;
+  sortOrder: number;
+  updatedAt: string;
+};
+
 export type CalendarEvent = {
   id: string;
   title: string;
@@ -58,7 +67,7 @@ export type CalendarEvent = {
 };
 
 export type CalendarPayload = {
-  source: "google" | "sample";
+  source: "google" | "saved";
   timeZone: string;
   events: CalendarEvent[];
   calendars: string[];
